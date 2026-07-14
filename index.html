@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ピタゴラス 二分木 フラクタル</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background: #0d1b2a; }
+  canvas { display: block; margin: 0 auto; }
+  input[type=range] { accent-color: #22d3ee; }
+  label { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #cdd; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col items-center text-white p-3">
+<h1 class="text-xl font-bold text-cyan-300 mb-3">ピタゴラス 二分木 フラクタル</h1>
+
+<div class="grid grid-cols-2 gap-x-6 gap-y-2 mb-3 w-full max-w-lg">
+  <label>左枝角度:
+    <input type="range" id="leftAngle" min="5" max="85" value="45" class="w-24" aria-label="左枝角度">
+    <span id="leftAngleVal" class="text-yellow-300 w-8">45°</span>
+  </label>
+  <label>右枝角度:
+    <input type="range" id="rightAngle" min="5" max="85" value="45" class="w-24" aria-label="右枝角度">
+    <span id="rightAngleVal" class="text-yellow-300 w-8">45°</span>
+  </label>
+  <label>再帰深さ:
+    <input type="range" id="depth" min="1" max="12" value="8" class="w-24" aria-label="再帰深さ">
+    <span id="depthVal" class="text-yellow-300 w-8">8</span>
+  </label>
+  <label>長さ比:
+    <input type="range" id="ratio" min="40" max="90" value="70" class="w-24" aria-label="長さ比">
+    <span id="ratioVal" class="text-yellow-300 w-8">0.70</span>
+  </label>
+</div>
+
+<canvas id="c" width="680" height="560" aria-label="ピタゴラスツリー描画キャンバス"
+  class="rounded-lg border border-gray-700"></canvas>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const controls = {
+  leftAngle: document.getElementById('leftAngle'),
+  rightAngle: document.getElementById('rightAngle'),
+  depth: document.getElementById('depth'),
+  ratio: document.getElementById('ratio'),
+};
+const vals = {
+  leftAngle: document.getElementById('leftAngleVal'),
+  rightAngle: document.getElementById('rightAngleVal'),
+  depth: document.getElementById('depthVal'),
+  ratio: document.getElementById('ratioVal'),
+};
+
+function updateVals() {
+  vals.leftAngle.textContent = controls.leftAngle.value + '°';
+  vals.rightAngle.textContent = controls.rightAngle.value + '°';
+  vals.depth.textContent = controls.depth.value;
+  vals.ratio.textContent = (controls.ratio.value / 100).toFixed(2);
+}
+
+Object.values(controls).forEach(c => c.addEventListener('input', () => { updateVals(); drawTree(); }));
+
+function drawBranch(x1, y1, angle, len, d, maxD) {
+  if (d > maxD || len < 0.5) return;
+
+  const x2 = x1 + Math.cos(angle) * len;
+  const y2 = y1 + Math.sin(angle) * len;
+
+  const t = d / maxD;
+  const lw = Math.max(0.5, (maxD - d + 1) * 0.8);
+  // Gradient from brown (trunk) to green (leaves)
+  const r = Math.floor(120 - t * 80);
+  const g = Math.floor(70 + t * 130);
+  const b = Math.floor(20 + t * 30);
+  ctx.strokeStyle = `rgb(${r},${g},${b})`;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  const leftA = (parseInt(controls.leftAngle.value)) * Math.PI / 180;
+  const rightA = (parseInt(controls.rightAngle.value)) * Math.PI / 180;
+  const r2 = controls.ratio.value / 100;
+
+  drawBranch(x2, y2, angle - leftA, len * r2, d + 1, maxD);
+  drawBranch(x2, y2, angle + rightA, len * r2, d + 1, maxD);
+}
+
+function drawTree() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1b2a';
+  ctx.fillRect(0, 0, W, H);
+
+  const maxD = parseInt(controls.depth.value);
+  const trunkLen = Math.min(100, H / 5);
+  drawBranch(W/2, H - 20, -Math.PI/2, trunkLen, 1, maxD);
+}
+
+updateVals();
+drawTree();
+</script>
+</body>
+</html>
